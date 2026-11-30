@@ -219,6 +219,16 @@ const ESTETICA_ROLLOUT: UnitConfig = {
   filtroProfissional: true,
   webhookTodosEventos: true,
 };
+// Painéis Careflow da rede GIO: o SISO só recebe um bloco de 1h sem
+// procedimento, sala nem profissional, então o painel oferece só o que o
+// espelho representa (Avaliação). addCategorias desligado pelo mesmo motivo.
+const CAREFLOW_GIO: UnitConfig = {
+  ...ESTETICA_ROLLOUT,
+  categorias: ["Avaliação"],
+  addCategorias: false,
+  careflow: true,
+};
+
 
 export const UNITS: Unit[] = [
   // Fase 3 (2026-07-30): criar pelo painel dispara confirmação por WhatsApp via
@@ -406,19 +416,20 @@ export const UNITS: Unit[] = [
         "Retorno",
       ],
       webhookAgendamento: "https://aios-n8n-webhook.yspmhc.easypanel.host/webhook/painel_giolaser_analia_franco" } },
-  // GIO Anália Franco · Careflow (2026-11-29): painel de TESTE da integração com
-  // o SISO, separado do painel em produção acima. Tabela própria (clone vazio +
-  // colunas careflow_*), workflow "Careflow Espelho - GIO Anália Franco (TESTE
-  // painel)" (HLjlvTqdFcI6DPrI). Sem webhookAgendamento de propósito: daqui não
-  // sai confirmação nem lembrete para paciente. Enquanto testa, o n8n grava na
-  // unidade de treinamento do SISO (662); produção da Anália é 1247.
-  { slug: "giolaser-analia-franco-careflow", label: "GIO Anália Franco · Careflow (teste)", table: "Agendamento_GioLaser_AnaliaFranco_Careflow", respStyle: "accented",
-    config: { ...ESTETICA_ROLLOUT,
-      categorias: ["Avaliação"],
-      addCategorias: false,
-      careflow: true,
-      careflowUnidade: 662,
-      webhookCareflow: "https://aios-n8n-webhook.yspmhc.easypanel.host/webhook/careflow_giolaser_analia_teste" } },
+  // Painéis Careflow da rede GIO (2026-11-29): um painel SEPARADO por unidade,
+  // ao lado do painel em produção (que segue intocado). Cada um tem tabela
+  // própria (clone vazio + colunas careflow_*) e workflow n8n "Careflow Espelho
+  // - <unidade>" travado no IDUnidade dela no SISO: o que nasce aqui é gravado
+  // no SISO (pré-cadastro por nome + telefone, IdOrigem 228). Sem
+  // webhookAgendamento: daqui não sai confirmação nem lembrete para paciente.
+  { slug: "giolaser-analia-franco-careflow", label: "GIO Anália Franco · Careflow", table: "Agendamento_GioLaser_AnaliaFranco_Careflow", respStyle: "accented",
+    config: { ...CAREFLOW_GIO, careflowUnidade: 1247, webhookCareflow: "https://aios-n8n-webhook.yspmhc.easypanel.host/webhook/careflow_giolaser_analia_franco" } }, // n8n HLjlvTqdFcI6DPrI
+  { slug: "giolaser-praia-grande-careflow", label: "GIO Praia Grande · Careflow", table: "Agendamento_GioLaser_PraiaGrande_Careflow", respStyle: "accented",
+    config: { ...CAREFLOW_GIO, careflowUnidade: 692, webhookCareflow: "https://aios-n8n-webhook.yspmhc.easypanel.host/webhook/careflow_giolaser_praia_grande" } }, // n8n Bl8wU9RXr7mbkW19
+  { slug: "giolaser-carapicuiba-careflow", label: "GIO Carapicuíba · Careflow", table: "Agendamento_GioLaser_Carapicuiba_Careflow", respStyle: "accented",
+    config: { ...CAREFLOW_GIO, careflowUnidade: 1085, webhookCareflow: "https://aios-n8n-webhook.yspmhc.easypanel.host/webhook/careflow_giolaser_carapicuiba" } }, // n8n Ynn8YAHT3UHYIuoq
+  { slug: "giolaser-ribeirao-pires-careflow", label: "GIO Ribeirão Pires · Careflow", table: "Agendamento_GioLaser_RibeiraoPires_Careflow", respStyle: "accented",
+    config: { ...CAREFLOW_GIO, careflowUnidade: 1084, webhookCareflow: "https://aios-n8n-webhook.yspmhc.easypanel.host/webhook/careflow_giolaser_ribeirao_pires" } }, // n8n FoQsQp8Sp8FL1rV5
   // GioLaser Praia Grande (2026-08-25): unidade nova, nasceu direto na
   // arquitetura final (padrão Jundiaí) — tabela criada do zero (índice único
   // PLENO, sem legado) e workflow "Agendamento Inteligente - GioLaser Praia

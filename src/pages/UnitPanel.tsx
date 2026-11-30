@@ -17,6 +17,7 @@ import { ReportsView } from "@/components/calendar/ReportsView";
 import { PresencasPendentesPanel } from "@/components/calendar/PresencasPendentesPanel";
 import { pendentesDePresenca, DIAS_PENDENTES } from "@/components/calendar/PresencaRapida";
 import { UpcomingAppointmentsPanel } from "@/components/calendar/UpcomingAppointmentsPanel";
+import { CareflowSisoPanel } from "@/components/calendar/CareflowSisoPanel";
 import { WeekView } from "@/components/calendar/WeekView";
 import { useAgendamentos, type Agendamento } from "@/hooks/useAgendamentos";
 import { useAtendentes, useCoresProfissionais } from "@/hooks/useAtendentes";
@@ -361,6 +362,7 @@ const UnitPanel = () => {
                 {cfg?.comparecimento && (
                   <PresencasPendentesPanel agendamentos={agendamentosVisiveis} onEventClick={handleEventClick} />
                 )}
+                {cfg?.careflow && <CareflowSisoPanel agendamentos={agendamentos || []} />}
                 <UpcomingAppointmentsPanel agendamentos={agendamentosVisiveis} onEventClick={handleEventClick} />
               </div>
             </div>

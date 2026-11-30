@@ -16,6 +16,7 @@ import { normalizePhoneBR } from "@/lib/agendamento-create";
 import { motivoBloqueio } from "@/lib/agenda-bloqueios";
 import { useBloqueios } from "@/hooks/useFeriados";
 import { firePainelWebhook } from "@/lib/painel-webhook";
+import { careflowRotulo, careflowTom } from "@/lib/careflow";
 import { notificaPresenca } from "@/lib/presenca-webhook";
 import { descreveComparecimento } from "@/lib/comparecimento-info";
 import { useUnit } from "@/context/UnitContext";
@@ -381,6 +382,22 @@ export function EventDetailDialog({ event, open, onOpenChange, suggestions, agen
             procedimento: procedimento || null,
           });
         }
+        if (cfg?.webhookCareflow) {
+          const porData = new Map(
+            (agendamentos ?? []).filter((a) => samePatient(a, event)).map((a) => [a.Data, a] as const),
+          );
+          firePainelWebhook(cfg.webhookCareflow, {
+            evento: "agendamento_reagendado",
+            unidade: unit.slug,
+            nome: event.Nome,
+            telefone: event["Número"],
+            email: event.Email,
+            mudancas: mudancas.map((m, i) => {
+              const orig = i === 0 ? event : porData.get(m.de);
+              return { ...m, careflow_id_consulta: orig?.careflow_id_consulta ?? null, careflow_id_paciente: orig?.careflow_id_paciente ?? null };
+            }),
+          });
+        }
         firePainelWebhook(cfg?.webhookInfosoft, {
           evento: "agendamento_reagendado",
           unidade: unit.slug,
@@ -428,6 +445,15 @@ export function EventDetailDialog({ event, open, onOpenChange, suggestions, agen
         telefone: event["Número"],
         data: event.Data,
       });
+      firePainelWebhook(cfg?.webhookCareflow, {
+        evento: "agendamento_excluido",
+        unidade: unit.slug,
+        nome: event.Nome,
+        telefone: event["Número"],
+        data: event.Data,
+        careflow_id_consulta: event.careflow_id_consulta,
+        careflow_id_paciente: event.careflow_id_paciente,
+      });
       toast.success("Agendamento excluído");
       onOpenChange(false);
     } catch (e) {
@@ -458,6 +484,15 @@ export function EventDetailDialog({ event, open, onOpenChange, suggestions, agen
           nome: f.Nome,
           telefone: f["Número"],
           data: f.Data,
+        });
+        firePainelWebhook(cfg?.webhookCareflow, {
+          evento: "agendamento_excluido",
+          unidade: unit.slug,
+          nome: f.Nome,
+          telefone: f["Número"],
+          data: f.Data,
+          careflow_id_consulta: f.careflow_id_consulta,
+          careflow_id_paciente: f.careflow_id_paciente,
         });
       }
       toast.success(`${n} ${n === 1 ? "agendamento futuro excluído" : "agendamentos futuros excluídos"}`);
@@ -511,6 +546,28 @@ export function EventDetailDialog({ event, open, onOpenChange, suggestions, agen
                   ? "Infosoft: pendente — faltou dado de cadastro"
                   : "Infosoft: aguardando espelho…";
             return <div className={`rounded-xl border px-3 py-2 text-xs font-semibold ${cls}`}>{label}</div>;
+          })()}
+
+          {/* Resultado do espelho no SISO (unidades com config.careflow). */}
+          {cfg?.careflow && (() => {
+            const tom = careflowTom(event.careflow_status);
+            const cls = {
+              ok: "border-green-500/40 bg-green-500/10 text-green-500",
+              erro: "border-red-500/40 bg-red-500/10 text-red-500",
+              aviso: "border-amber-500/40 bg-amber-500/10 text-amber-500",
+              processando: "border-border bg-muted/40 text-muted-foreground",
+            }[tom];
+            return (
+              <div className={`rounded-xl border px-3 py-2 text-xs font-semibold ${cls}`}>
+                {careflowRotulo(event.careflow_status)}
+                {event.careflow_id_paciente && (
+                  <span className="ml-1 font-normal opacity-80">
+                    · paciente {event.careflow_id_paciente}
+                    {event.careflow_id_consulta ? ` · consulta ${event.careflow_id_consulta}` : ""}
+                  </span>
+                )}
+              </div>
+            );
           })()}
 
           {/* Lembretes automáticos (Fisio Vida): quem grava é o n8n, depois de

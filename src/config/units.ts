@@ -96,6 +96,16 @@ export interface UnitConfig {
   // webhookAgendamento: falha no espelho nunca afeta a mensagem ao paciente.
   infosoft?: boolean;
   webhookInfosoft?: string;
+  // Espelho no Careflow/SISO (rede GIO). `careflow` liga o status do espelho na
+  // ficha, o aviso de recusa ao criar e o painel "Agenda SISO" (o que a recepção
+  // marcou lá + pendências de cancelamento). `webhookCareflow` recebe os 3
+  // eventos (criado/reagendado/excluído); o n8n pré-cadastra a paciente pelo
+  // telefone e grava no SISO. A API do SISO não cancela nem remarca: o que o
+  // painel desfaz vira pendência para a recepção desfazer lá.
+  // `careflowUnidade` = IDUnidade no SISO que o n8n usa (lê careflow_agendamentos).
+  careflow?: boolean;
+  webhookCareflow?: string;
+  careflowUnidade?: number;
   // Envia TAMBÉM agendamento_reagendado/agendamento_excluido no
   // webhookAgendamento (rollout de estética 2026-08-09). Unidades com n8n já
   // conectado ANTES do rollout (Anália, Dourados, Perdizes, OdontoCompany)
@@ -396,6 +406,19 @@ export const UNITS: Unit[] = [
         "Retorno",
       ],
       webhookAgendamento: "https://aios-n8n-webhook.yspmhc.easypanel.host/webhook/painel_giolaser_analia_franco" } },
+  // GIO Anália Franco · Careflow (2026-11-29): painel de TESTE da integração com
+  // o SISO, separado do painel em produção acima. Tabela própria (clone vazio +
+  // colunas careflow_*), workflow "Careflow Espelho - GIO Anália Franco (TESTE
+  // painel)" (HLjlvTqdFcI6DPrI). Sem webhookAgendamento de propósito: daqui não
+  // sai confirmação nem lembrete para paciente. Enquanto testa, o n8n grava na
+  // unidade de treinamento do SISO (662); produção da Anália é 1247.
+  { slug: "giolaser-analia-franco-careflow", label: "GIO Anália Franco · Careflow (teste)", table: "Agendamento_GioLaser_AnaliaFranco_Careflow", respStyle: "accented",
+    config: { ...ESTETICA_ROLLOUT,
+      categorias: ["Avaliação"],
+      addCategorias: false,
+      careflow: true,
+      careflowUnidade: 662,
+      webhookCareflow: "https://aios-n8n-webhook.yspmhc.easypanel.host/webhook/careflow_giolaser_analia_teste" } },
   // GioLaser Praia Grande (2026-08-25): unidade nova, nasceu direto na
   // arquitetura final (padrão Jundiaí) — tabela criada do zero (índice único
   // PLENO, sem legado) e workflow "Agendamento Inteligente - GioLaser Praia

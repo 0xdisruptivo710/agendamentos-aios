@@ -55,6 +55,11 @@ export interface Agendamento {
   // ("OK" | "ERRO: motivo" | "PENDENTE: faltas" | null = ainda processando).
   cod_autorizacao: string | null;
   infosoft_status: string | null;
+  // Espelho Careflow/SISO (só unidades com config.careflow; quem escreve é o n8n):
+  // "OK" | "OK: já estava no SISO" | "ERRO: motivo" | "AVISO: motivo" | null = processando.
+  careflow_status: string | null;
+  careflow_id_paciente: number | null;
+  careflow_id_consulta: number | null;
 }
 
 const RESP_AG: Record<RespStyle, string> = {
@@ -111,6 +116,9 @@ function fromRow(row: Record<string, any>): Agendamento {
     Email: row["Email"] ?? null,
     cod_autorizacao: row["cod_autorizacao"] ?? null,
     infosoft_status: row["infosoft_status"] ?? null,
+    careflow_status: row["careflow_status"] ?? null,
+    careflow_id_paciente: row["careflow_id_paciente"] ?? null,
+    careflow_id_consulta: row["careflow_id_consulta"] ?? null,
   };
 }
 

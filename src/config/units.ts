@@ -79,6 +79,16 @@ export interface UnitConfig {
   // Motivo: 08/12/2026, Vila Helena baixava 973 linhas / 586 KB por abertura
   // (e por volta de aba) para desenhar um mês de 77.
   janelaData?: boolean;
+  // Aba "Lista e exportação" (OdontoCompany, 08/12/2026): a agenda em lista, com
+  // filtro por situação (compareceu / faltou / desmarcou...), por quem agendou
+  // (IA, colaborador pelo WhatsApp, recepção pelo painel), unidade, tipo e
+  // origem, e exportação em Excel e PDF. Liga também o campo "Quem está
+  // agendando" no criar, que é o que dá NOME ao agendamento feito pelo painel
+  // (o painel não tem login). Ver src/lib/relatorio-agenda.ts.
+  relatorioAgenda?: boolean;
+  // Número WhatsApp da unidade (coluna Canal) -> nome da unidade, para a coluna
+  // "Unidade" da lista nas tabelas que atendem mais de uma clínica.
+  canais?: Record<string, string>;
   horarioUnico?: boolean;      // bloqueia 2+ pacientes no MESMO horário (Data exata)
   // Janela de almoço fechada para agendamento. Início inclusivo, fim exclusivo
   // (com 12:30-14:00, as 14:00 continuam livres — é a reabertura).
@@ -182,6 +192,11 @@ const ODONTOCOMPANY_CONFIG: UnitConfig = {
   // a janela de almoço não conflita com nada lá.
   almoco: { inicio: "12:30", fim: "14:00" },
   feriados: true,
+  relatorioAgenda: true,
+  canais: {
+    "5515991511317": "Vila Helena",
+    "5515997116967": "Santa Rosália",
+  },
 };
 
 // Fase 1 Face Doctor (pilotos Dourados e Anália Franco, 2026-07-30): só

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { addDays, addMonths, addWeeks, isToday, subDays, subMonths, subWeeks } from "date-fns";
 import { motion } from "framer-motion";
-import { AlertCircle, BarChart3, CalendarDays, CheckCircle, ClipboardCheck, Loader2, Search, UserCheck, Users, X } from "lucide-react";
+import { AlertCircle, BarChart3, CalendarDays, CheckCircle, ClipboardCheck, ListFilter, Loader2, Search, UserCheck, Users, X } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -14,6 +14,7 @@ import { DayView } from "@/components/calendar/DayView";
 import { EventDetailDialog, type EventSuggestions } from "@/components/calendar/EventDetailDialog";
 import { MonthView } from "@/components/calendar/MonthView";
 import { ReportsView } from "@/components/calendar/ReportsView";
+import { AgendaListReport } from "@/components/calendar/AgendaListReport";
 import { PresencasPendentesPanel } from "@/components/calendar/PresencasPendentesPanel";
 import { pendentesDePresenca, DIAS_PENDENTES } from "@/components/calendar/PresencaRapida";
 import { UpcomingAppointmentsPanel } from "@/components/calendar/UpcomingAppointmentsPanel";
@@ -59,7 +60,7 @@ const UnitPanel = () => {
   // e pareceria cadastro perdido. Esta segunda leitura só dispara quando uma das
   // duas é usada, e depois fica em cache. Enquanto ela não chega, a tela segue
   // mostrando a janela (`isFetchingTudo` avisa que ainda falta histórico).
-  const precisaHistorico = !!cfg?.janelaData && (busca.trim().length > 0 || activeTab === "reports");
+  const precisaHistorico = !!cfg?.janelaData && (busca.trim().length > 0 || activeTab === "reports" || activeTab === "lista");
   const { data: agendamentosTudo, isFetching: isFetchingTudo } = useAgendamentos(undefined, precisaHistorico);
   const agendamentos = precisaHistorico && agendamentosTudo ? agendamentosTudo : agendamentosJanela;
 
@@ -235,6 +236,14 @@ const UnitPanel = () => {
               >
                 <BarChart3 className="mr-2 h-4 w-4" /> Relatórios
               </TabsTrigger>
+              {cfg?.relatorioAgenda && (
+                <TabsTrigger
+                  value="lista"
+                  className="rounded-full px-4 py-1.5 text-sm font-medium text-muted-foreground data-[state=active]:bg-secondary data-[state=active]:text-primary data-[state=active]:shadow-none"
+                >
+                  <ListFilter className="mr-2 h-4 w-4" /> Lista e exportação
+                </TabsTrigger>
+              )}
             </TabsList>
           </div>
 
@@ -395,6 +404,18 @@ const UnitPanel = () => {
           <TabsContent value="reports" className="mt-0">
             <ReportsView agendamentos={agendamentos || []} />
           </TabsContent>
+
+          {/* Agenda em lista, com filtros e exportação Excel/PDF
+              (config.relatorioAgenda). Lê o histórico inteiro, como os
+              Relatórios. */}
+          {cfg?.relatorioAgenda && (
+            <TabsContent value="lista" className="mt-0">
+              <AgendaListReport
+                agendamentos={agendamentos || []}
+                carregandoHistorico={!!cfg?.janelaData && isFetchingTudo && !agendamentosTudo}
+              />
+            </TabsContent>
+          )}
         </Tabs>
 
         <EventDetailDialog

@@ -234,6 +234,9 @@ export interface NewAgendamentoInput {
   procedimento?: string | null;
   origem?: string | null;
   responsavelAtendimento?: string | null;
+  // Quem está marcando pelo painel (config.relatorioAgenda). O painel não tem
+  // login, então este campo é a única forma de o relatório saber o nome.
+  responsavelAgendamento?: string | null;
   // Dados de paciente do espelho Infosoft (config.infosoft) — o modal só os
   // envia nessas unidades, então nenhuma outra tabela recebe as colunas.
   cpf?: string | null;
@@ -262,6 +265,7 @@ export function useCreateAgendamentos() {
       if (input.procedimento) base["Procedimento"] = input.procedimento;
       if (input.origem) base["Origem"] = input.origem;
       if (input.responsavelAtendimento) base[RESP_AT[unit.respStyle]] = input.responsavelAtendimento;
+      if (input.responsavelAgendamento) base[RESP_AG[unit.respStyle]] = input.responsavelAgendamento;
       if (input.cpf) base["CPF"] = input.cpf;
       if (input.nascimento) base["Nascimento"] = input.nascimento;
       if (input.sexo) base["Sexo"] = input.sexo;

@@ -27,7 +27,10 @@ export function FeriadosDialog({ open, onOpenChange }: FeriadosDialogProps) {
   const { data: feriados, isLoading, isError } = useFeriados();
   const createMutation = useCreateFeriado();
   const deleteMutation = useDeleteFeriado();
-  const { data: agendamentos } = useAgendamentos();
+  // Lista inteira (sem a janela do painel) e só com o modal aberto: o contador
+  // de pacientes por feriado tem de valer para qualquer data cadastrada, e este
+  // modal fica montado no painel mesmo fechado.
+  const { data: agendamentos } = useAgendamentos(undefined, open);
   const [data, setData] = useState("");
   const [descricao, setDescricao] = useState("");
 

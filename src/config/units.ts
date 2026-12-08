@@ -71,6 +71,14 @@ export interface UnitConfig {
   // Cor por profissional (Resp. atendimento): primeiro nome -> cor da paleta
   // (ver src/lib/profissional-cores.ts). Match por prefixo, sem acento/caixa.
   cores?: Record<string, string>;
+  // Lê do servidor só a janela de datas que a tela usa, em vez da tabela inteira.
+  // Exige a coluna gerada `data_key` na tabela E nas views da unidade (migração
+  // odonto_agenda_data_key_sortable) — sem ela o filtro devolve erro de coluna
+  // inexistente. Ligada só onde a coluna existe; as outras unidades seguem
+  // baixando tudo, como sempre. Ver src/lib/agenda-janela.ts.
+  // Motivo: 08/12/2026, Vila Helena baixava 973 linhas / 586 KB por abertura
+  // (e por volta de aba) para desenhar um mês de 77.
+  janelaData?: boolean;
   horarioUnico?: boolean;      // bloqueia 2+ pacientes no MESMO horário (Data exata)
   // Janela de almoço fechada para agendamento. Início inclusivo, fim exclusivo
   // (com 12:30-14:00, as 14:00 continuam livres — é a reabertura).
@@ -133,6 +141,10 @@ export interface Unit {
 
 // Config compartilhado das 3 agendas OdontoCompany (geral + 2 unidades).
 const ODONTOCOMPANY_CONFIG: UnitConfig = {
+  // Primeira unidade com leitura por janela: a tabela base e as 2 views têm
+  // `data_key`. As outras 26 unidades seguem baixando a tabela toda até ganharem
+  // a coluna.
+  janelaData: true,
   categorias: [
     "Avaliação",
     "Limpeza / Profilaxia",

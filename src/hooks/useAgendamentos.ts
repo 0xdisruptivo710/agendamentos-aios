@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { dayKeyFromDate, parseAgendamentoDate } from "@/lib/agendamento-date";
+import type { JanelaAgenda } from "@/lib/agenda-janela";
 import { useUnit } from "@/context/UnitContext";
 import type { RespStyle } from "@/config/units";
 
@@ -174,16 +175,38 @@ export const LIMPA_NA_REMARCACAO: Partial<Agendamento> = {
 // .range() pode repetir/pular linhas entre páginas.
 const PAGE_SIZE = 1000;
 
-export function useAgendamentos() {
+// `janela` só é aplicada nas unidades com config.janelaData, isto é, aquelas cuja
+// tabela/view expõe a coluna gerada `data_key` (hoje: as 3 agendas OdontoCompany,
+// migração odonto_agenda_data_key_sortable). Sem a flag, ou sem janela, a leitura
+// continua exatamente como era: a tabela toda. Ver src/lib/agenda-janela.ts.
+//
+// `enabled` existe para a leitura do histórico completo, que o painel só dispara
+// quando a busca de paciente ou os Relatórios precisam dele.
+export function useAgendamentos(janela?: JanelaAgenda, enabled = true) {
   const unit = useUnit();
+  const usaJanela = !!unit.config?.janelaData && !!janela;
+  // O recorte entra na queryKey: cada janela é um cache próprio, então navegar de
+  // mês e voltar não refaz a leitura. As mutations invalidam por prefixo
+  // (["agendamentos", table]), que continua casando com todas as janelas.
+  const recorte = usaJanela ? `${janela!.de}..${janela!.ateExclusivo}` : "tudo";
+
   return useQuery({
-    queryKey: ["agendamentos", unit.table],
+    queryKey: ["agendamentos", unit.table, recorte],
+    enabled,
+    // Navegar para um mês ainda não carregado mostra o mês anterior esmaecido em
+    // vez de piscar a tela inteira em branco.
+    placeholderData: (anterior) => anterior,
     queryFn: async () => {
       const rows: Record<string, any>[] = [];
       for (let from = 0; ; from += PAGE_SIZE) {
-        const { data, error } = await supabase
-          .from(unit.table)
-          .select("*")
+        let q = supabase.from(unit.table).select("*");
+        if (usaJanela) {
+          // data_key é texto "yyyy-MM-dd HH:mm", comparável lexicograficamente.
+          // O limite de cima é EXCLUSIVO: com `lte` no último dia, a consulta das
+          // 15:00 desse dia seria maior que a chave e sumiria da tela.
+          q = q.gte("data_key", janela!.de).lt("data_key", janela!.ateExclusivo);
+        }
+        const { data, error } = await q
           .order("id", { ascending: true })
           .range(from, from + PAGE_SIZE - 1);
         if (error) throw error;

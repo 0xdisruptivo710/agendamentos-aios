@@ -23,6 +23,7 @@ import { useAgendamentos, type Agendamento } from "@/hooks/useAgendamentos";
 import { useAtendentes, useCoresProfissionais } from "@/hooks/useAtendentes";
 import { useProcedimentos } from "@/hooks/useProcedimentos";
 import { useUnit } from "@/context/UnitContext";
+import { janelaDoPainel } from "@/lib/agenda-janela";
 import { LEGENDA_COMPARECIMENTO, TONE_CHIP, deriveStatus } from "@/lib/agendamento-status";
 import { legendaCores, matchProfissional, normalizarTexto } from "@/lib/profissional-cores";
 import { cn } from "@/lib/utils";
@@ -48,7 +49,20 @@ const UnitPanel = () => {
   // nome completo (dropdown) ou só o primeiro nome (clique na legenda de cores).
   const [fisio, setFisio] = useState("");
   const [activeTab, setActiveTab] = useState("agenda");
-  const { data: agendamentos, isLoading, isError, error } = useAgendamentos();
+  // Leitura normal: só a janela de datas que a tela desenha (config.janelaData).
+  // Nas unidades sem a flag, `janela` é ignorada e o hook baixa a tabela toda.
+  const janela = useMemo(() => janelaDoPainel(currentDate), [currentDate]);
+  const { data: agendamentosJanela, isLoading, isError, error } = useAgendamentos(janela);
+
+  // A busca de paciente e os Relatórios falam do histórico INTEIRO, não do mês na
+  // tela: uma busca por nome que só olhasse a janela esconderia o paciente antigo
+  // e pareceria cadastro perdido. Esta segunda leitura só dispara quando uma das
+  // duas é usada, e depois fica em cache. Enquanto ela não chega, a tela segue
+  // mostrando a janela (`isFetchingTudo` avisa que ainda falta histórico).
+  const precisaHistorico = !!cfg?.janelaData && (busca.trim().length > 0 || activeTab === "reports");
+  const { data: agendamentosTudo, isFetching: isFetchingTudo } = useAgendamentos(undefined, precisaHistorico);
+  const agendamentos = precisaHistorico && agendamentosTudo ? agendamentosTudo : agendamentosJanela;
+
   const { data: atendentes } = useAtendentes();
   const { data: procedimentosCadastrados } = useProcedimentos();
 
@@ -311,8 +325,18 @@ const UnitPanel = () => {
                     )}
                     {(busca.trim() || fisio) && (
                       <span className="text-xs font-medium text-muted-foreground">
-                        {agendamentosVisiveis.length}{" "}
-                        {agendamentosVisiveis.length === 1 ? "agendamento encontrado" : "agendamentos encontrados"}
+                        {/* Enquanto o histórico completo não chega, a contagem é só
+                            da janela carregada. Dizer isso evita o pior erro de
+                            leitura possível numa busca: concluir que o paciente
+                            não existe. */}
+                        {isFetchingTudo && !agendamentosTudo ? (
+                          <>buscando no histórico completo...</>
+                        ) : (
+                          <>
+                            {agendamentosVisiveis.length}{" "}
+                            {agendamentosVisiveis.length === 1 ? "agendamento encontrado" : "agendamentos encontrados"}
+                          </>
+                        )}
                       </span>
                     )}
                   </div>

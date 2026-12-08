@@ -35,9 +35,13 @@ export function CreateAppointmentDialog({ open, onOpenChange, suggestions }: Cre
   const unit = useUnit();
   const cfg = unit.config;
   const createMutation = useCreateAgendamentos();
-  // Lista da unidade (cache do React Query) — usada só pela checagem de
-  // horário único (config.horarioUnico).
-  const { data: agendamentos } = useAgendamentos();
+  // Lista da unidade, usada só pela checagem de horário único
+  // (config.horarioUnico). Aqui ela é pedida INTEIRA, sem a janela de datas do
+  // painel: a recepção pode marcar para uma data distante, e uma janela que não
+  // cobrisse esse dia deixaria marcar em cima de horário já ocupado.
+  // `enabled: open` faz a leitura acontecer só com o modal aberto — antes ela
+  // rodava sempre, porque o modal fica montado no painel mesmo fechado.
+  const { data: agendamentos, isFetching: carregandoLista } = useAgendamentos(undefined, open);
 
   const [nome, setNome] = useState("");
   const [telefone, setTelefone] = useState("");
@@ -123,6 +127,16 @@ export function CreateAppointmentDialog({ open, onOpenChange, suggestions }: Cre
     // Horário único (config.horarioUnico): bloqueia agendar em cima de horário
     // já ocupado por outro paciente (agendamento não cancelado conta como ocupado).
     if (cfg?.horarioUnico) {
+      // Sem a lista carregada, `ocupados` sairia vazio e a checagem passaria
+      // CALADA, deixando marcar dois pacientes no mesmo horário. Melhor pedir
+      // para repetir o clique do que gravar o conflito.
+      if (!agendamentos) {
+        return toast.error(
+          carregandoLista
+            ? "Ainda carregando a agenda para conferir o horário. Tente de novo em um instante."
+            : "Não foi possível conferir se o horário está livre. Recarregue a página e tente de novo.",
+        );
+      }
       const ocupados = new Set(
         (agendamentos ?? []).filter((a) => !a.Cancelamento && a.Data).map((a) => a.Data as string),
       );

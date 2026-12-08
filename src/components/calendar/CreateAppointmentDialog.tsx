@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { User, Phone, Clock, Repeat, CalendarPlus, Save, ClipboardList, Sparkles, Stethoscope, Building2, CalendarDays } from "lucide-react";
+import { User, Phone, Clock, Repeat, CalendarPlus, Save, ClipboardList, Sparkles, Stethoscope, Building2, CalendarDays, UserCog } from "lucide-react";
 import { motion } from "framer-motion";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -54,6 +54,13 @@ export function CreateAppointmentDialog({ open, onOpenChange, suggestions }: Cre
   const [tipo, setTipo] = useState("");
   const [procedimento, setProcedimento] = useState("");
   const [respAtendimento, setRespAtendimento] = useState("");
+  // Quem está marcando (config.relatorioAgenda). Fica lembrado neste navegador,
+  // por unidade: a recepção digita uma vez e os próximos já saem com o nome.
+  // É de propósito que ele NÃO é limpo junto com o resto do formulário.
+  const chaveQuemAgenda = `painel:quem-agenda:${unit.slug}`;
+  const [respAgendamento, setRespAgendamento] = useState(() => {
+    try { return localStorage.getItem(chaveQuemAgenda) ?? ""; } catch { return ""; }
+  });
   const [origem, setOrigem] = useState("");
   // Dados de paciente do espelho Infosoft (config.infosoft) — opcionais: sem
   // eles o agendamento é criado normalmente e o espelho fica pendente até a
@@ -156,6 +163,7 @@ export function CreateAppointmentDialog({ open, onOpenChange, suggestions }: Cre
         procedimento: procedimento || null,
         origem: origem || null,
         responsavelAtendimento: respAtendimento || null,
+        responsavelAgendamento: cfg?.relatorioAgenda ? respAgendamento.trim() || null : null,
         cpf: cfg?.infosoft ? cpfDigits || null : null,
         nascimento: cfg?.infosoft ? nascimento || null : null,
         sexo: cfg?.infosoft ? sexo || null : null,
@@ -164,6 +172,9 @@ export function CreateAppointmentDialog({ open, onOpenChange, suggestions }: Cre
       if (inserted === 0) {
         toast.error("Nada criado: esses horários já existem");
         return;
+      }
+      if (cfg?.relatorioAgenda) {
+        try { localStorage.setItem(chaveQuemAgenda, respAgendamento.trim()); } catch { /* navegador sem storage */ }
       }
       toast.success(
         `${inserted} agendamento${inserted > 1 ? "s" : ""} criado${inserted > 1 ? "s" : ""}` +
@@ -233,6 +244,9 @@ export function CreateAppointmentDialog({ open, onOpenChange, suggestions }: Cre
         </datalist>
         <datalist id="create-resp-at-suggestions">
           {(suggestions?.respAtendimento ?? []).map((v) => <option key={v} value={v} />)}
+        </datalist>
+        <datalist id="create-resp-ag-suggestions">
+          {(suggestions?.respAgendamento ?? []).map((v) => <option key={v} value={v} />)}
         </datalist>
 
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-1 space-y-4">
@@ -388,6 +402,26 @@ export function CreateAppointmentDialog({ open, onOpenChange, suggestions }: Cre
               <ProfissionalField listId="create-resp-at-suggestions" value={respAtendimento} onChange={setRespAtendimento} className="border-border bg-secondary/50" />
             </div>
           </div>
+
+          {/* Quem está marcando (config.relatorioAgenda): é o nome que aparece
+              em "Quem agendou" na lista e na exportação. */}
+          {cfg?.relatorioAgenda && (
+            <div className="space-y-1.5">
+              <Label className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                <UserCog className="h-3.5 w-3.5 text-primary" /> Quem está agendando
+              </Label>
+              <Input
+                list="create-resp-ag-suggestions"
+                value={respAgendamento}
+                onChange={(e) => setRespAgendamento(e.target.value)}
+                placeholder="Seu nome..."
+                className="border-border bg-secondary/50"
+              />
+              <p className="text-[11px] text-muted-foreground">
+                Fica salvo neste computador. É o nome que sai em "Quem agendou" no relatório.
+              </p>
+            </div>
+          )}
 
           {/* Cadastro do paciente p/ o espelho no Infosoft (config.infosoft).
               Opcional: se o paciente já existe no ERP, o n8n resolve pelo

@@ -117,7 +117,7 @@ export function CareflowSisoPanel({ agendamentos }: { agendamentos: Agendamento[
             <CircleAlert className="h-3.5 w-3.5" /> Cancelar no SISO ({pendencias.length})
           </p>
           <p className="text-[11px] text-muted-foreground">
-            Saiu do painel, mas continua no SISO. A recepção precisa cancelar lá.
+            Saiu do painel ou do campo de agendamento, mas continua no SISO. A recepção precisa cancelar lá.
           </p>
           {pendencias.map((p) => (
             <div key={p.id} className="flex items-center justify-between gap-2 rounded-lg bg-background/60 px-2.5 py-2">
@@ -126,7 +126,8 @@ export function CareflowSisoPanel({ agendamentos }: { agendamentos: Agendamento[
                 <p className="capitalize text-muted-foreground">
                   {quando(p.inicio)}
                   {p.id_consulta ? ` · consulta ${p.id_consulta}` : ""}
-                  {p.motivo === "remarcado_no_painel" ? " · remarcado" : " · excluído"}
+                  {p.motivo?.startsWith("remarcado") ? " · remarcado" : " · excluído"}
+                  {p.motivo?.endsWith("_no_campo") ? " pelo campo" : ""}
                 </p>
               </div>
               <Button size="sm" variant="outline" className="h-7 shrink-0 text-[11px]" onClick={() => resolver.mutate(p.id)}>
